@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CMPS 2120 — Discrete Structures Flashcards</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121c;
+    --card-front: #16182e;
+    --card-back: #0d1f1a;
+    --accent: #7c3aed;
+    --accent2: #10b981;
+    --gold: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --border: rgba(124,58,237,0.25);
+    --danger: #ef4444;
+    --info: #3b82f6;
+    --font: 'Inter', system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+  body { background: var(--bg); color: var(--text); font-family: var(--font); min-height: 100vh; overflow-x: hidden; }
+
+  /* HEADER */
+  header { padding: 1.5rem 2rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 50; background: rgba(10,10,15,0.9); }
+  .logo { font-size: 1.1rem; font-weight: 700; background: linear-gradient(135deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .meta { font-size: 0.75rem; color: var(--muted); }
+
+  /* FILTERS */
+  .filters { display: flex; gap: 0.5rem; padding: 1.2rem 2rem; flex-wrap: wrap; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .filter-btn { padding: 0.35rem 0.9rem; border-radius: 99px; border: 1px solid var(--border); background: transparent; color: var(--muted); font-size: 0.78rem; cursor: pointer; transition: all 0.2s; font-family: var(--font); }
+  .filter-btn:hover, .filter-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  /* PROGRESS */
+  .progress-bar-wrap { padding: 0.8rem 2rem; background: var(--surface); }
+  .progress-label { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); margin-bottom: 0.4rem; }
+  .progress-bar { height: 4px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 99px; transition: width 0.4s ease; }
+
+  /* MAIN */
+  main { display: flex; flex-direction: column; align-items: center; padding: 2.5rem 1.5rem; gap: 1.5rem; min-height: calc(100vh - 180px); }
+
+  /* CARD */
+  .card-scene { width: 100%; max-width: 720px; height: 340px; perspective: 1400px; cursor: pointer; }
+  .card { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.4,0,0.2,1); }
+  .card.flipped { transform: rotateY(180deg); }
+  .card-face { position: absolute; inset: 0; border-radius: 20px; padding: 2rem 2.4rem; backface-visibility: hidden; display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--border); }
+  .card-front { background: linear-gradient(135deg, var(--card-front), #1e1b4b); }
+  .card-back { background: linear-gradient(135deg, var(--card-back), #064e3b); transform: rotateY(180deg); }
+  .card-tag { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 1rem; }
+  .card-back .card-tag { color: var(--accent2); }
+  .card-q { font-size: 1.3rem; font-weight: 600; line-height: 1.5; }
+  .card-a { font-size: 1.05rem; line-height: 1.7; color: #d1fae5; }
+  .card-hint { font-size: 0.75rem; color: var(--muted); margin-top: 1rem; border-top: 1px solid rgba(255,255,255,0.07); padding-top: 0.75rem; }
+  .card-flip-hint { position: absolute; bottom: 1rem; right: 1.4rem; font-size: 0.7rem; color: var(--muted); opacity: 0.5; }
+  .card-num { position: absolute; top: 1rem; right: 1.4rem; font-size: 0.7rem; color: var(--muted); }
+  code { background: rgba(255,255,255,0.08); padding: 0.1em 0.35em; border-radius: 4px; font-family: 'Fira Code', monospace; font-size: 0.9em; color: var(--gold); }
+
+  /* CONTROLS */
+  .controls { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; justify-content: center; }
+  .btn { padding: 0.65rem 1.5rem; border-radius: 12px; border: none; font-family: var(--font); font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-prev { background: rgba(255,255,255,0.06); color: var(--text); }
+  .btn-prev:hover { background: rgba(255,255,255,0.12); }
+  .btn-flip { background: linear-gradient(135deg, var(--accent), #9333ea); color: white; padding: 0.65rem 2rem; }
+  .btn-flip:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(124,58,237,0.4); }
+  .btn-next { background: rgba(255,255,255,0.06); color: var(--text); }
+  .btn-next:hover { background: rgba(255,255,255,0.12); }
+  .btn-shuffle { background: rgba(245,158,11,0.12); color: var(--gold); border: 1px solid rgba(245,158,11,0.3); }
+  .btn-shuffle:hover { background: rgba(245,158,11,0.2); }
+
+  /* GRADE BUTTONS */
+  .grade-row { display: flex; gap: 0.75rem; justify-content: center; }
+  .btn-know { background: rgba(16,185,129,0.15); color: var(--accent2); border: 1px solid rgba(16,185,129,0.3); }
+  .btn-know:hover { background: rgba(16,185,129,0.25); }
+  .btn-review { background: rgba(239,68,68,0.1); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+  .btn-review:hover { background: rgba(239,68,68,0.2); }
+
+  /* STATS */
+  .stats-row { display: flex; gap: 1.5rem; font-size: 0.78rem; color: var(--muted); }
+  .stat { display: flex; align-items: center; gap: 0.4rem; }
+  .stat-dot { width: 7px; height: 7px; border-radius: 50%; }
+  .dot-know { background: var(--accent2); }
+  .dot-review { background: var(--danger); }
+  .dot-unseen { background: var(--muted); }
+
+  /* KEYBOARD HINT */
+  .kb-hint { font-size: 0.7rem; color: var(--muted); text-align: center; opacity: 0.5; }
+  .kb-hint kbd { background: rgba(255,255,255,0.06); border-radius: 4px; padding: 0.1em 0.4em; border: 1px solid rgba(255,255,255,0.1); font-size: 0.9em; }
+
+  /* TOPIC BADGE */
+  .topic-badge { display: inline-block; padding: 0.25rem 0.7rem; border-radius: 99px; font-size: 0.68rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 0.6rem; }
+
+  /* EMPTY STATE */
+  .empty { text-align: center; color: var(--muted); padding: 3rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">⚡ CMPS 2120 Flashcards</div>
+  <div class="meta">Discrete Structures · Pre-Sets Content · Open Note Exam Prep</div>
+</header>
+
+<div class="filters" id="filters"></div>
+
+<div class="progress-bar-wrap">
+  <div class="progress-label">
+    <span id="prog-label">Card 1 of 0</span>
+    <span id="prog-pct">0%</span>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+</div>
+
+<main>
+  <div class="card-scene" id="scene" onclick="flipCard()">
+    <div class="card" id="card">
+      <div class="card-face card-front">
+        <div class="card-num" id="card-num"></div>
+        <div class="card-tag" id="card-tag"></div>
+        <div class="card-q" id="card-q"></div>
+        <div class="card-flip-hint">click to reveal →</div>
+      </div>
+      <div class="card-face card-back">
+        <div class="card-num"></div>
+        <div class="card-tag" id="card-tag-b"></div>
+        <div class="card-a" id="card-a"></div>
+        <div class="card-hint" id="card-hint"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-prev" onclick="prev()">← Prev</button>
+    <button class="btn btn-flip" onclick="flipCard()">Flip Card</button>
+    <button class="btn btn-next" onclick="next()">Next →</button>
+    <button class="btn btn-shuffle" onclick="shuffle()">🔀 Shuffle</button>
+  </div>
+
+  <div class="grade-row" id="grade-row" style="display:none">
+    <button class="btn btn-know" onclick="grade('know')">✅ Got It</button>
+    <button class="btn btn-review" onclick="grade('review')">🔁 Review Again</button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat"><div class="stat-dot dot-know"></div><span id="ct-know">0 mastered</span></div>
+    <div class="stat"><div class="stat-dot dot-review"></div><span id="ct-review">0 review</span></div>
+    <div class="stat"><div class="stat-dot dot-unseen"></div><span id="ct-unseen">0 unseen</span></div>
+  </div>
+
+  <div class="kb-hint"><kbd>Space</kbd> flip &nbsp; <kbd>→</kbd> next &nbsp; <kbd>←</kbd> prev &nbsp; <kbd>G</kbd> got it &nbsp; <kbd>R</kbd> review</div>
+</main>
+
+<script>
+// ============================================================
+// FLASHCARD DECK — CMPS 2120 — ALL PRE-SETS CONTENT
+// ============================================================
+const DECK = [
+// ---- PROPOSITIONS ----
+{topic:"Propositions",q:"What is a <b>proposition</b>?",a:"A declarative sentence that is either TRUE or FALSE — never both, never neither.",hint:"Commands ('Sit down!') and questions are NOT propositions. 'x > 5' alone is not a proposition (depends on x)."},
+{topic:"Propositions",q:"When is <code>p → q</code> (implication) <b>FALSE</b>?",a:"<b>ONLY</b> when p is TRUE and q is FALSE.<br><br>T→F = <b>F</b>. Everything else is TRUE.",hint:"Mnemonic: A promise is broken only when you fulfill the condition but don't deliver the result."},
+{topic:"Propositions",q:"Truth table: <code>p ↔ q</code> (biconditional). When is it TRUE?",a:"TRUE when p and q have the <b>same</b> truth value.<br><br>T↔T = T &nbsp;|&nbsp; F↔F = T<br>T↔F = F &nbsp;|&nbsp; F↔T = F",hint:"F↔F = TRUE surprises everyone. Both are equally false — they 'match'."},
+{topic:"Propositions",q:"What does <code>p ⊕ q</code> (XOR) mean and when is it TRUE?",a:"Exclusive OR: TRUE when <b>exactly one</b> of p, q is true.<br><br>T⊕T=F &nbsp;|&nbsp; T⊕F=T &nbsp;|&nbsp; F⊕T=T &nbsp;|&nbsp; F⊕F=F",hint:"⊕ is the opposite of ↔. They always disagree: (p⊕q) = ¬(p↔q)."},
+{topic:"Propositions",q:"How many rows does a truth table with <b>n variables</b> need?",a:"<b>2ⁿ rows</b>.<br><br>2 vars → 4 rows<br>3 vars → 8 rows<br>6 vars → 64 rows",hint:"Each variable can be T or F, doubling the combinations each time."},
+{topic:"Propositions",q:"Define <b>Tautology</b>, <b>Contradiction</b>, <b>Contingency</b>.",a:"<b>Tautology:</b> Always TRUE (e.g. p∨¬p)<br><b>Contradiction:</b> Always FALSE (e.g. p∧¬p)<br><b>Contingency:</b> Sometimes T, sometimes F",hint:"Check the final column of a truth table: all T = tautology, all F = contradiction."},
+{topic:"Propositions",q:"What is <code>p | q</code> <b>NAND</b>?",a:"NAND = ¬(p ∧ q)<br><br>FALSE only when <b>both</b> p and q are TRUE.<br><br>T|T=F, T|F=T, F|T=T, F|F=T",hint:"NAND is 'not both'. It's the universal gate — you can build ¬, ∧, ∨ from NAND alone."},
+{topic:"Propositions",q:"Is NAND <b>associative</b>? Prove or disprove.",a:"<b>NO.</b> Counterexample: p=T, q=T, r=F<br><br>T|(T|F)=T|T=<b>F</b><br>(T|T)|F=F|F=<b>T</b><br><br>F ≠ T — not associative.",hint:"You cannot freely regroup NAND expressions. OR and AND are associative; NAND is not."},
+{topic:"NAND",q:"Build <code>¬P</code> using only NAND.",a:"<code>¬P = P | P</code><br><br>P|P = ¬(P∧P) = ¬P ✓",hint:"NAND applied to the same input twice is just negation."},
+{topic:"NAND",q:"Build <code>P ∧ Q</code> using only NAND.",a:"<code>P ∧ Q = (P|Q) | (P|Q)</code><br><br>= ¬(¬(P∧Q) ∧ ¬(P∧Q)) = ¬¬(P∧Q) = P∧Q ✓",hint:"Double-NAND cancels the negation."},
+{topic:"NAND",q:"Build <code>P ∨ Q</code> using only NAND.",a:"<code>P ∨ Q = (P|P) | (Q|Q)</code><br><br>= ¬P | ¬Q = ¬(¬P ∧ ¬Q) = P ∨ Q (De Morgan) ✓",hint:"De Morgan's law underlies this construction."},
+
+// ---- TRANSLATIONS ----
+{topic:"Translations",q:"Translate: <b>'p only if q'</b>",a:"<code>p → q</code><br><br>'Only if' introduces the <b>conclusion</b>. p can happen ONLY IF q is true.",hint:"Memory: 'I'll go only if it stops raining.' Going → Stopped raining. 'Only if' = conclusion."},
+{topic:"Translations",q:"Translate: <b>'p is sufficient for q'</b>",a:"<code>p → q</code><br><br>Sufficient condition is the <b>hypothesis</b> (cause).",hint:"p being true is ENOUGH to guarantee q."},
+{topic:"Translations",q:"Translate: <b>'p is necessary for q'</b>",a:"<code>q → p</code>  ← NOTE THE FLIP!<br><br>Necessary condition is the <b>conclusion</b> (requirement).",hint:"If oxygen is necessary for fire → fire requires oxygen → Fire→Oxygen. Necessary = what must exist as a result."},
+{topic:"Translations",q:"Translate: <b>'q unless ¬p'</b>",a:"<code>p → q</code><br><br>'Unless ¬p' = 'if p'. Whenever p is true, q must hold.",hint:"'q unless ¬p' parses as 'if p then q'. Drop the double negative."},
+{topic:"Translations",q:"What are 6 ways to say <code>p → q</code> in English?",a:"1. If p, then q<br>2. q if p<br>3. p only if q<br>4. q provided that p<br>5. q on condition that p<br>6. p is sufficient for q",hint:"All map to p → q. The if-clause always becomes the hypothesis (left side)."},
+{topic:"Translations",q:"Translate: <b>'Not both John and Kyle are winners'</b><br>(J=John wins, K=Kyle wins)",a:"<code>¬(J ∧ K)</code> = <code>¬J ∨ ¬K</code><br><br>'Not both' = at least one is not a winner.",hint:"Contrast with 'Both are NOT winners' = ¬J ∧ ¬K (neither won). Scope of 'not' matters!"},
+{topic:"Translations",q:"Translate: <b>'Neither John nor Kyle is a winner'</b>",a:"<code>¬J ∧ ¬K</code><br><br>'Neither…nor' = both negated AND-ed together.<br>Equivalent to ¬(J ∨ K) by De Morgan.",hint:""},
+
+// ---- LOGIC LAWS ----
+{topic:"Logic Laws",q:"State De Morgan's Laws.",a:"<code>¬(p ∧ q) ≡ ¬p ∨ ¬q</code><br><code>¬(p ∨ q) ≡ ¬p ∧ ¬q</code><br><br>Memory: <b>Break the bar, flip the sign.</b>",hint:"Push ¬ inside → the operator flips. ∧↔∨."},
+{topic:"Logic Laws",q:"State the <b>Implication Law</b>.",a:"<code>p → q ≡ ¬p ∨ q</code><br><br>'If p then q' = 'Either not-p, or q'",hint:"Critical for proofs. When you see →, you can convert to ∨ and apply other laws."},
+{topic:"Logic Laws",q:"State the <b>Contrapositive</b> equivalence.",a:"<code>p → q ≡ ¬q → ¬p</code><br><br>Logically IDENTICAL. Proving ¬q→¬p proves p→q.",hint:"The converse (q→p) and inverse (¬p→¬q) are NOT equivalent to p→q."},
+{topic:"Logic Laws",q:"State the <b>Absorption Laws</b>.",a:"<code>p ∨ (p ∧ q) ≡ p</code><br><code>p ∧ (p ∨ q) ≡ p</code><br><br>The extra condition is 'absorbed' and disappears.",hint:"Useful for simplification without building a truth table."},
+{topic:"Logic Laws",q:"Identity and Domination laws.",a:"<b>Identity:</b> p∧T≡p &nbsp; p∨F≡p<br><b>Domination:</b> p∧F≡F &nbsp; p∨T≡T<br><b>Idempotent:</b> p∧p≡p &nbsp; p∨p≡p<br><b>Double Neg:</b> ¬¬p≡p",hint:""},
+{topic:"Logic Laws",q:"Show: <code>p ↔ q ≡ ¬p ↔ ¬q</code>",a:"If p,q have same truth value → ¬p,¬q also have same truth value → both biconditionals TRUE.<br>If p,q differ → ¬p,¬q also differ → both biconditionals FALSE.",hint:"Flipping both sides of a biconditional preserves it."},
+
+// ---- QUANTIFIERS ----
+{topic:"Quantifiers",q:"State the rule: <b>Negating quantifiers</b>.",a:"<code>¬∀x P(x) ≡ ∃x ¬P(x)</code><br><code>¬∃x P(x) ≡ ∀x ¬P(x)</code><br><br>Flip the quantifier, negate the predicate.",hint:"De Morgan's for quantifiers. Works for nested: push ¬ inward flipping each quantifier."},
+{topic:"Quantifiers",q:"∀ with a restriction: which connective?",a:"Use <b>implication (→)</b><br><br>∀x (S(x) <b>→</b> P(x))<br>'For every student, they are friendly.'",hint:"∀x(S(x)∧P(x)) would mean 'everything in the universe is both S and P' — far too strong!"},
+{topic:"Quantifiers",q:"∃ with a restriction: which connective?",a:"Use <b>conjunction (∧)</b><br><br>∃x (S(x) <b>∧</b> P(x))<br>'There is someone who is a student AND friendly.'",hint:"∃x(S(x)→P(x)) is vacuously satisfied by non-students and is nearly meaningless."},
+{topic:"Quantifiers",q:"Translate: <b>'Everyone loves someone'</b> vs <b>'Someone is loved by everyone'</b>",a:"<b>Everyone loves someone:</b><br>∀x ∃y L(x,y)<br><br><b>Someone loved by everyone:</b><br>∃y ∀x L(x,y)<br><br>ORDER OF QUANTIFIERS MATTERS!",hint:"In ∀x∃y, each person can love a different y. In ∃y∀x, one y is loved by all x."},
+{topic:"Quantifiers",q:"Evaluate: <code>∀n (n² ≥ 0)</code> over integers.",a:"<b>TRUE.</b> Squaring any integer gives a non-negative result.",hint:""},
+{topic:"Quantifiers",q:"Evaluate: <code>∃n (n² = 2)</code> over integers.",a:"<b>FALSE.</b> √2 ≈ 1.414 is irrational — not an integer.",hint:"Domain check: if domain were REALS, it would be TRUE. Integers don't include √2."},
+{topic:"Quantifiers",q:"Negate: <code>¬∃z ∀y ∀x T(x,y,z)</code>",a:"Push ¬ inward, flipping each quantifier:<br><code>∀z ∃y ∃x ¬T(x,y,z)</code>",hint:"Step-by-step: ¬∃z → ∀z; ¬∀y → ∃y; ¬∀x → ∃x; then negate the predicate."},
+{topic:"Quantifiers",q:"Translate: <b>'No right triangle is isosceles'</b>",a:"<code>∀x (R(x) → ¬I(x))</code><br><br>Equivalent: <code>¬∃x (R(x) ∧ I(x))</code><br><br>Both say: no thing can be both right AND isosceles.",hint:"'No A is B' → ∀x(A(x)→¬B(x)). The for-all pattern with negated conclusion."},
+{topic:"Quantifiers",q:"Translate: <b>'Not all precious stones are beautiful'</b>",a:"<code>∃x (P(x) ∧ ¬B(x))</code><br><br>'Not all' = at least one exception exists (a precious stone that's not beautiful).",hint:"Compare: 'All precious stones are NOT beautiful' = ∀x(P(x)→¬B(x)) — much stronger!"},
+
+// ---- RULES OF INFERENCE ----
+{topic:"Inference",q:"State <b>Modus Ponens</b>.",a:"Premise 1: p<br>Premise 2: p → q<br>Conclusion: <b>q</b><br><br>If rain (p), streets wet (p→q). It's raining. ∴ Streets wet.",hint:"Ponere = 'to affirm'. Forward: affirm the antecedent to get the consequent."},
+{topic:"Inference",q:"State <b>Modus Tollens</b>.",a:"Premise 1: ¬q<br>Premise 2: p → q<br>Conclusion: <b>¬p</b><br><br>Streets not wet (¬q). Rain→wet (p→q). ∴ No rain (¬p).",hint:"Tollere = 'to deny'. Backward: deny the consequent to deny the antecedent."},
+{topic:"Inference",q:"State <b>Hypothetical Syllogism</b>.",a:"p → q<br>q → r<br>∴ <b>p → r</b><br><br>Chain of implications. Skip the middle.",hint:"If A→B and B→C, then A→C. Transitivity of implication."},
+{topic:"Inference",q:"State <b>Disjunctive Syllogism</b>.",a:"p ∨ q<br>¬p<br>∴ <b>q</b><br><br>Either A or B. Not A. Therefore B.",hint:"Eliminate one disjunct using its negation."},
+{topic:"Inference",q:"State <b>Addition</b> and <b>Simplification</b>.",a:"<b>Addition:</b> p ∴ p∨q (add anything in a disjunction)<br><br><b>Simplification:</b> p∧q ∴ p (extract one conjunct)",hint:"Addition expands. Simplification contracts."},
+{topic:"Inference",q:"State <b>Universal Instantiation</b>.",a:"∀x P(x) ∴ P(c) for any specific constant c.<br><br>'All men are mortal. Socrates is a man. ∴ Socrates is mortal.'",hint:"The bridge from universal claims to specific cases."},
+{topic:"Inference",q:"Formal proof: 'All men mortal. Socrates man. ∴ Socrates mortal.'",a:"1. ∀x(M(x)→D(x))<br>2. M(Socrates)<br>3. M(Socrates)→D(Socrates) [<b>Universal Instantiation</b>]<br>4. D(Socrates) [<b>Modus Ponens</b> on 2,3]",hint:"UI instantiates the universal. MP draws the conclusion."},
+{topic:"Inference",q:"Identify: 'Jerry is math AND CS. Therefore, Jerry is math.'",a:"<b>Simplification</b><br><br>p∧q ∴ p. Extract one part from a conjunction.",hint:""},
+{topic:"Inference",q:"Identify: 'It snows→uni closes. Uni is open. ∴ No snow today.'",a:"<b>Modus Tollens</b><br><br>¬q, p→q ∴ ¬p<br>Uni open = ¬(uni closes). Therefore ¬(it snowed).",hint:"Tollens goes backward through the implication."},
+
+// ---- PROOFS ----
+{topic:"Proofs",q:"Definitions for proof: even and odd integers.",a:"<b>Even:</b> n = 2k for some integer k<br><b>Odd:</b> n = 2k + 1 for some integer k<br><br>Always start proof by invoking these.",hint:"Never say 'n is divisible by 2' without backing it up with the algebraic form."},
+{topic:"Proofs",q:"Direct proof: sum of two even integers is even.",a:"Let n=2k, m=2j (different k and j!).<br>n+m = 2k+2j = <b>2(k+j)</b>.<br>k+j is an integer. ∴ n+m is even. ■",hint:"Critical: use DIFFERENT variables (k and j) for independent even integers."},
+{topic:"Proofs",q:"What is <b>proof by contradiction</b>?",a:"1. <b>Assume the OPPOSITE</b> of what you want to prove.<br>2. Do logic/algebra.<br>3. Derive an impossibility (contradiction).<br>4. Conclude original statement is true.",hint:"To prove 'irrational,' assume rational and show it leads to a contradiction."},
+{topic:"Proofs",q:"Contradiction proof: rational q × irrational x = irrational.",a:"Assume qx = r is rational.<br>Then x = r/q is rational (q≠0).<br>⚡ But x is irrational — contradiction!<br>∴ qx must be irrational. ■",hint:"The key step: use the rational reciprocal 1/q to isolate x."},
+{topic:"Proofs",q:"What is <b>proof by contrapositive</b>?",a:"Instead of proving <b>p → q</b>,<br>prove <b>¬q → ¬p</b>.<br><br>They are logically equivalent — same result, often easier!",hint:"Use when starting from the negation of the conclusion gives you more to work with."},
+{topic:"Proofs",q:"Contrapositive proof: n³ even → n even.<br>What do you prove instead?",a:"Prove the contrapositive: <b>n odd → n³ odd</b>.<br><br>n=2k+1 → n³=(2k+1)³= ... =2(4k³+6k²+3k)+1 = odd. ■<br><br>Therefore n³ even → n even. ■",hint:"Starting from 'n odd' gives you n=2k+1 to work with directly."},
+{topic:"Proofs",q:"What is <b>proof by cases</b>?",a:"Split into <b>all exhaustive cases</b>. Prove each case separately.<br><br>Common split: integer n is even OR odd.<br>Other: a<b<c, six orderings, etc.",hint:"Cases must be exhaustive (cover every possibility) and you must prove all of them."},
+{topic:"Proofs",q:"What is <b>WLOG</b> (Without Loss of Generality)?",a:"When two cases are <b>symmetric</b> (swapping labels gives the same proof), prove one and invoke symmetry.<br><br>Example: 'WLOG let x be even and y be odd.'",hint:"Saves you from writing the symmetric case. Say 'WLOG' to signal this."},
+{topic:"Proofs",q:"WLOG proof: 5x+5y is odd when x,y have opposite parity.",a:"WLOG x=2k (even), y=2j+1 (odd).<br>5x+5y = 10k+10j+5 = <b>2(5k+5j+2)+1</b>.<br>∴ Odd. ■",hint:"Must use different variables (k and j) for the two integers."},
+{topic:"Proofs",q:"What is <b>circular reasoning</b> in proofs?",a:"Using the <b>conclusion as a step</b> in the proof.<br><br>Wrong: 'Assume x=7. Then the equation holds. ∴ x=7.'<br><br>You must DERIVE the conclusion, never assume it.",hint:"From Lab 3. Always start with the hypothesis and work forward."},
+{topic:"Proofs",q:"Proof of n³ even ↔ n even: what two directions must you prove?",a:"1. <b>n even → n³ even</b> (Direct: n=2k → n³=8k³=2(4k³))<br>2. <b>n³ even → n even</b> (Contrapositive: n odd → n³ odd)",hint:"Biconditional = two implications. Prove each independently using best method."},
+{topic:"Proofs",q:"Prove: If a < b < 0, then a² > b².",a:"1. Multiply a<b by negative a: flips → <b>a²>ab</b><br>2. Multiply a<b by negative b: flips → <b>ab>b²</b><br>3. Transitivity: a²>ab>b² ∴ a²>b² ■",hint:"Multiplying/dividing by a NEGATIVE number reverses the inequality direction."},
+{topic:"Proofs",q:"How do you prove an <b>existence</b> claim (∃)?",a:"<b>Constructive:</b> Build/find the specific example.<br>Example: solve for y and show it's valid.<br><br><b>Non-constructive:</b> Show that non-existence leads to contradiction.",hint:"Prove ∃x P(x) by exhibiting a concrete x that makes P(x) true."},
+{topic:"Proofs",q:"How do you <b>disprove</b> a universal claim ∀x P(x)?",a:"Find ONE <b>counterexample</b>: a specific c where P(c) is FALSE.<br><br>One failure kills the universal claim completely.",hint:"'m=4, n=1' killed the claim n²-m²=n+m in Lab 3."},
+
+// ---- HW SPECIFIC ----
+{topic:"Lab 1 Special",q:"Classify: <code>(p↔q) ↔ ¬(¬p∨q) ∨ (¬p∧q)</code>",a:"Right side simplifies to <b>p⊕q</b> (XOR).<br>p↔q and p⊕q are always <b>opposite</b>.<br><br>∴ (p↔q)↔(p⊕q) = always FALSE = <b>Contradiction</b>",hint:"¬(¬p∨q) = p∧¬q by De Morgan. Then (p∧¬q)∨(¬p∧q) = XOR."},
+{topic:"Lab 1 Special",q:"Classify: <code>p ↔ p∧(p∨q)</code>",a:"Apply Absorption Law: p∧(p∨q) = <b>p</b>.<br>So p↔p = always TRUE = <b>Tautology</b>",hint:"Absorption: p∧(p∨q)=p. Then trivially p↔p."},
+{topic:"Lab 1 Special",q:"Classify: <code>p∧(p↔q)∧¬q</code>",a:"If p=T: p↔q=T forces q=T, but ¬q requires q=F. Contradiction.<br>If p=F: p∧... = F.<br><br>Always FALSE = <b>Contradiction</b>",hint:""},
+{topic:"Lab 2 Special",q:"Evaluate: <code>∃x ∀y (xy=0)</code> over reals.",a:"<b>TRUE.</b> Choose x=0. Then 0×y=0 for ALL y.<br><br>x=0 is the witness.",hint:"The quantifier order says: find ONE x that works for ALL y."},
+{topic:"Lab 2 Special",q:"Evaluate: <code>∀x (x≠0 → ∃y (xy=1))</code> over reals.",a:"<b>TRUE.</b> For any nonzero x, choose y=1/x. Then xy=1. ✓",hint:"Construct y as a function of x: y=1/x. Always valid when x≠0."},
+{topic:"Lab 3 Special",q:"What is the flaw in 'Prove a²-b²=a+b by setting a=2k, b=2k+1'?",a:"Using the <b>same variable k</b> forces b=a+1 (consecutive integers).<br><br>Must use: a=2k (even), b=2j+1 (odd) with <b>independent j and k</b>.",hint:"This is why the proof only worked for m=2,n=3 but failed for m=4,n=1."},
+];
+
+// ============================================================
+// APP STATE
+// ============================================================
+let filtered = [...DECK];
+let idx = 0;
+let flipped = false;
+let status = {}; // card idx → 'know'|'review'
+let activeFilter = 'All';
+
+const topics = ['All', ...new Set(DECK.map(d => d.topic))];
+
+function buildFilters() {
+  const el = document.getElementById('filters');
+  el.innerHTML = topics.map(t =>
+    `<button class="filter-btn ${t===activeFilter?'active':''}" onclick="setFilter('${t}')">${t}</button>`
+  ).join('');
+}
+
+function setFilter(t) {
+  activeFilter = t;
+  filtered = t === 'All' ? [...DECK] : DECK.filter(d => d.topic === t);
+  idx = 0; flipped = false;
+  buildFilters(); render();
+}
+
+function render() {
+  if (!filtered.length) return;
+  const c = filtered[idx];
+  const cardEl = document.getElementById('card');
+  cardEl.classList.toggle('flipped', flipped);
+  document.getElementById('card-tag').textContent = c.topic;
+  document.getElementById('card-tag-b').textContent = c.topic;
+  document.getElementById('card-q').innerHTML = c.q;
+  document.getElementById('card-a').innerHTML = c.a;
+  document.getElementById('card-hint').innerHTML = c.hint ? `💡 ${c.hint}` : '';
+  document.getElementById('card-num').textContent = `${idx+1}/${filtered.length}`;
+  document.getElementById('grade-row').style.display = flipped ? 'flex' : 'none';
+
+  // progress
+  const pct = Math.round(((idx+1)/filtered.length)*100);
+  document.getElementById('prog-label').textContent = `Card ${idx+1} of ${filtered.length}`;
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('prog-fill').style.width = pct + '%';
+
+  // stats
+  const knows = Object.values(status).filter(v=>v==='know').length;
+  const reviews = Object.values(status).filter(v=>v==='review').length;
+  const unseen = DECK.length - Object.keys(status).length;
+  document.getElementById('ct-know').textContent = `${knows} mastered`;
+  document.getElementById('ct-review').textContent = `${reviews} review`;
+  document.getElementById('ct-unseen').textContent = `${unseen} unseen`;
+}
+
+function flipCard() {
+  flipped = !flipped;
+  render();
+}
+
+function next() {
+  flipped = false;
+  idx = (idx + 1) % filtered.length;
+  render();
+}
+
+function prev() {
+  flipped = false;
+  idx = (idx - 1 + filtered.length) % filtered.length;
+  render();
+}
+
+function shuffle() {
+  for(let i=filtered.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [filtered[i],filtered[j]]=[filtered[j],filtered[i]];
+  }
+  idx=0; flipped=false; render();
+}
+
+function grade(g) {
+  // store by question string as key
+  const key = filtered[idx].q;
+  status[key] = g;
+  next();
+}
+
+// keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if(e.key==='ArrowRight') next();
+  else if(e.key==='ArrowLeft') prev();
+  else if(e.key===' '){ e.preventDefault(); flipCard(); }
+  else if(e.key.toLowerCase()==='g') grade('know');
+  else if(e.key.toLowerCase()==='r') grade('review');
+});
+
+// Init
+buildFilters();
+render();
+</script>
+</body>
+</html>
